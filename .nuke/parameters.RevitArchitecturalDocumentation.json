@@ -1,0 +1,11 @@
+{
+  "$schema": "./build.schema.json",
+  "Solution": "RevitPlugins.slnx",
+  "PluginName": "RevitArchitecturalDocumentation",
+  "PublishDirectory": "02.AR.extension\\АР.tab\\bin",
+  "RevitVersions": ["Rv2020", "Rv2021", "Rv2022", "Rv2023", "Rv2024"],
+  "IconUrl": "https://icons8.com/icon/14336/data-sheet",
+  "BundleName": "Создать архитектурную документацию",
+  "BundleType": "InvokeButton",
+  "BundleOutput": "02.AR.extension\\АР.tab\\Прочее.panel\\Прочее.pulldown"
+}

@@ -1,0 +1,11 @@
+{
+  "$schema": "./build.schema.json",
+  "Solution": "RevitPlugins.slnx",
+  "PluginName": "RevitPlatformSettings",
+  "PublishDirectory": "01.BIM.extension\\BIM.tab\\bin",
+  "RevitVersions": ["Rv2020", "Rv2021", "Rv2022", "Rv2023", "Rv2024"],
+  "IconUrl": "https://icons8.com/icon/14099/settings",
+  "BundleName": "Настройки",
+  "BundleType": "SmartButton",
+  "BundleOutput": "01.BIM.extension\\BIM.tab\\Установки.panel\\настройки.stack"
+}

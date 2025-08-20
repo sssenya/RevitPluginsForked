@@ -1,0 +1,17 @@
+title:
+  ru: ${{ gen.bundle_name }}
+  en_us: ${{ gen.bundle_name }}
+
+tooltip:
+  ru: >- 
+    Please Write Description
+  en_us: >- 
+    Please Write Description
+
+assembly: ${{ gen.plugin_name }}.dll
+command_class: ${{ gen.plugin_command }}
+
+author: ${{ gen.author }}
+
+min_revit_version: ${{ gen.min_revit_version }}
+max_revit_version: ${{ gen.max_revit_version }}
