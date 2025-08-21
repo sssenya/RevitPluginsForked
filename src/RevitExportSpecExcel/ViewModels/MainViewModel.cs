@@ -1,3 +1,8 @@
+using System;
+using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.IO;
+using System.Linq;
 using System.Windows.Input;
 
 using dosymep.SimpleServices;
@@ -14,10 +19,14 @@ namespace RevitExportSpecExcel.ViewModels;
 internal class MainViewModel : BaseViewModel {
     private readonly PluginConfig _pluginConfig;
     private readonly RevitRepository _revitRepository;
+    private readonly IScheduleExporter _scheduleExporter;
     private readonly ILocalizationService _localizationService;
+    private readonly IOpenFolderDialogService _openFolderDialogService;
 
     private string _errorText;
-    private string _saveProperty;
+    private string _targetFolder;
+    private bool _saveAllInOneFile;
+    private ObservableCollection<ViewScheduleViewModel> _schedules;
     
     /// <summary>
     /// Создает экземпляр основной ViewModel главного окна.
@@ -28,14 +37,21 @@ internal class MainViewModel : BaseViewModel {
     public MainViewModel(
         PluginConfig pluginConfig,
         RevitRepository revitRepository,
-        ILocalizationService localizationService) {
-        
-        _pluginConfig = pluginConfig;
-        _revitRepository = revitRepository;
-        _localizationService = localizationService;
+        IScheduleExporter scheduleExporter,
+        ILocalizationService localizationService,
+        IOpenFolderDialogService openFolderDialogService) {
+
+        _pluginConfig = pluginConfig ?? throw new ArgumentNullException(nameof(pluginConfig));
+        _revitRepository = revitRepository ?? throw new ArgumentNullException(nameof(revitRepository));
+        _scheduleExporter = scheduleExporter ?? throw new ArgumentNullException(nameof(scheduleExporter));
+        _localizationService = localizationService ?? throw new ArgumentNullException(nameof(localizationService));
+        _openFolderDialogService = openFolderDialogService ?? throw new ArgumentNullException(nameof(openFolderDialogService));
+
+        Schedules = new ObservableCollection<ViewScheduleViewModel>();
 
         LoadViewCommand = RelayCommand.Create(LoadView);
         AcceptViewCommand = RelayCommand.Create(AcceptView, CanAcceptView);
+        BrowseTargetFolderCommand = RelayCommand.Create(BrowseTargetFolder);
     }
 
     /// <summary>
@@ -48,6 +64,7 @@ internal class MainViewModel : BaseViewModel {
     /// </summary>
     /// <remarks>В случаях, когда используется немодальное окно, требуется данную команду удалять.</remarks>
     public ICommand AcceptViewCommand { get; }
+    public ICommand BrowseTargetFolderCommand { get; }
 
     /// <summary>
     /// Текст ошибки, который отображается при неверном вводе пользователя.
@@ -57,12 +74,19 @@ internal class MainViewModel : BaseViewModel {
         set => RaiseAndSetIfChanged(ref _errorText, value);
     }
 
-    /// <summary>
-    /// Свойство для примера. (требуется удалить)
-    /// </summary>
-    public string SaveProperty {
-        get => _saveProperty;
-        set => RaiseAndSetIfChanged(ref _saveProperty, value);
+    public string TargetFolder {
+        get => _targetFolder;
+        set => RaiseAndSetIfChanged(ref _targetFolder, value);
+    }
+
+    public bool SaveAllInOneFile {
+        get => _saveAllInOneFile;
+        set => RaiseAndSetIfChanged(ref _saveAllInOneFile, value);
+    }
+
+    public ObservableCollection<ViewScheduleViewModel> Schedules {
+        get => _schedules;
+        set => RaiseAndSetIfChanged(ref _schedules, value);
     }
 
     /// <summary>
@@ -71,6 +95,7 @@ internal class MainViewModel : BaseViewModel {
     /// <remarks>В данном методе должна происходить загрузка настроек окна, а так же инициализация полей окна.</remarks>
     private void LoadView() {
         LoadConfig();
+        LoadSchedules();
     }
 
     /// <summary>
@@ -81,6 +106,9 @@ internal class MainViewModel : BaseViewModel {
     /// </remarks>
     private void AcceptView() {
         SaveConfig();
+        var selected = Schedules.Where(s => s.IsSelected).Select(s => s.Schedule).ToList();
+        var directory = new DirectoryInfo(TargetFolder);
+        _scheduleExporter.ExportSchedules(directory, selected, SaveAllInOneFile);
     }
 
     /// <summary>
@@ -92,8 +120,13 @@ internal class MainViewModel : BaseViewModel {
     /// В методе проверяемые свойства окна должны быть отсортированы в таком же порядке как в окне (сверху-вниз)
     /// </remarks>
     private bool CanAcceptView() {
-        if(string.IsNullOrEmpty(SaveProperty)) {
-            ErrorText = _localizationService.GetLocalizedString("MainWindow.HelloCheck");
+        if(string.IsNullOrWhiteSpace(TargetFolder) || !Directory.Exists(TargetFolder)) {
+            ErrorText = _localizationService.GetLocalizedString("MainWindow.SelectTargetFolder");
+            return false;
+        }
+
+        if(Schedules is null || !Schedules.Any(s => s.IsSelected)) {
+            ErrorText = _localizationService.GetLocalizedString("MainWindow.SelectSchedules");
             return false;
         }
 
@@ -106,8 +139,8 @@ internal class MainViewModel : BaseViewModel {
     /// </summary>
     private void LoadConfig() {
         RevitSettings setting = _pluginConfig.GetSettings(_revitRepository.Document);
-
-        SaveProperty = setting?.SaveProperty ?? _localizationService.GetLocalizedString("MainWindow.Hello");
+        TargetFolder = setting?.TargetFolder ?? Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
+        SaveAllInOneFile = setting?.SaveAllInOneFile ?? true;
     }
 
     /// <summary>
@@ -117,7 +150,32 @@ internal class MainViewModel : BaseViewModel {
         RevitSettings setting = _pluginConfig.GetSettings(_revitRepository.Document)
                                 ?? _pluginConfig.AddSettings(_revitRepository.Document);
 
-        setting.SaveProperty = SaveProperty;
+        setting.TargetFolder = TargetFolder;
+        setting.SaveAllInOneFile = SaveAllInOneFile;
         _pluginConfig.SaveProjectConfig();
+    }
+
+    private void LoadSchedules() {
+        var openIds = _revitRepository.GetOpenUIViewIds();
+        var active = _revitRepository.ActiveGraphicalView;
+        var schedules = _revitRepository.GetAllViewSchedules()
+            .Select(s => new ViewScheduleViewModel(s) {
+                Group = s.Id == active?.Id ? _localizationService.GetLocalizedString("MainWindow.ActiveSchedule")
+                    : openIds.Contains(s.Id) ? _localizationService.GetLocalizedString("MainWindow.OpenedSchedules")
+                    : _localizationService.GetLocalizedString("MainWindow.AllSchedules"),
+                SortOrder = s.Id == active?.Id ? 1 : openIds.Contains(s.Id) ? 2 : 3,
+                IsSelected = s.Id == active?.Id
+            })
+            .OrderBy(vm => vm.SortOrder)
+            .ThenBy(vm => vm.Name)
+            .ToList();
+
+        Schedules = new ObservableCollection<ViewScheduleViewModel>(schedules);
+    }
+
+    private void BrowseTargetFolder() {
+        if(_openFolderDialogService.ShowDialog(TargetFolder)) {
+            TargetFolder = _openFolderDialogService.Folder.FullName;
+        }
     }
 }

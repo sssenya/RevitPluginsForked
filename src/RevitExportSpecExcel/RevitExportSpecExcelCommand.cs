@@ -54,6 +54,11 @@ public class RevitExportSpecExcelCommand : BasePluginCommand {
             .ToSelf()
             .InSingletonScope();
 
+        // Экспорт спецификаций
+        kernel.Bind<IScheduleExporter>()
+            .To<ScheduleExporter>()
+            .InSingletonScope();
+
         // Настройка конфигурации плагина
         kernel.Bind<PluginConfig>()
             .ToMethod(c => PluginConfig.GetPluginConfig(c.Kernel.Get<IConfigSerializer>()));
@@ -74,7 +79,10 @@ public class RevitExportSpecExcelCommand : BasePluginCommand {
             $"/{assemblyName};component/assets/localization/language.xaml",
             CultureInfo.GetCultureInfo("ru-RU"));
 
-        // Вызывает стандартное уведомление
+        // Диалоги
+        kernel.UseXtraOpenFolderDialog<MainViewModel>(multiSelect: false);
+
+        // Запуск окна
         Notification(kernel.Get<MainWindow>());
     }
 }

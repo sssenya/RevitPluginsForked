@@ -4,9 +4,14 @@
 
     <!-- Пример перевода на русский язык (google translate) -->
 
-    <system:String x:Key="MainWindow.Title">Пример команды</system:String>
-    <system:String x:Key="MainWindow.Hello">Привет, Revit!</system:String>
-    <system:String x:Key="MainWindow.HelloCheck">Введите значение сохраняемого свойства.</system:String>
+    <system:String x:Key="MainWindow.Title">Экспорт спецификаций в Excel</system:String>
+    <system:String x:Key="MainWindow.SelectTargetFolder">Выберите папку для сохранения.</system:String>
+    <system:String x:Key="MainWindow.SelectSchedules">Выберите хотя бы одну спецификацию.</system:String>
+    <system:String x:Key="MainWindow.SelectFolder">Выбрать папку</system:String>
+    <system:String x:Key="MainWindow.SaveAllInOneFile">Сохранять в один файл</system:String>
+    <system:String x:Key="MainWindow.ActiveSchedule">Активная спецификация</system:String>
+    <system:String x:Key="MainWindow.OpenedSchedules">Открытые спецификации</system:String>
+    <system:String x:Key="MainWindow.AllSchedules">Все спецификации</system:String>
 
     <system:String x:Key="MainWindow.ButtonOk">ОК</system:String>
     <system:String x:Key="MainWindow.ButtonCancel">Отмена</system:String>

@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using System.Linq;
 using Autodesk.Revit.ApplicationServices;
 using Autodesk.Revit.DB;
 using Autodesk.Revit.UI;
@@ -38,4 +40,29 @@ internal class RevitRepository {
     /// Класс доступа к документу Revit.
     /// </summary>
     public Document Document => ActiveUIDocument.Document;
+
+    /// <summary>
+    /// Возвращает активное графическое представление.
+    /// </summary>
+    public View ActiveGraphicalView => ActiveUIDocument.ActiveGraphicalView;
+
+    /// <summary>
+    /// Возвращает коллекцию всех спецификаций в документе.
+    /// </summary>
+    public IList<ViewSchedule> GetAllViewSchedules() {
+        return new FilteredElementCollector(Document)
+            .OfClass(typeof(ViewSchedule))
+            .Cast<ViewSchedule>()
+            .ToList();
+    }
+
+    /// <summary>
+    /// Возвращает идентификаторы представлений, которые открыты в UI.
+    /// </summary>
+    public HashSet<ElementId> GetOpenUIViewIds() {
+        return ActiveUIDocument
+            .GetOpenUIViews()
+            .Select(v => v.ViewId)
+            .ToHashSet();
+    }
 }

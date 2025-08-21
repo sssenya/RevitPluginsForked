@@ -59,8 +59,6 @@ internal class RevitSettings : ProjectSettings {
     /// </summary>
     public override string ProjectName { get; set; }
     
-    /// <summary>
-    /// Сохраняемое свойство для примера, нужно его заменить своими настройками.
-    /// </summary>
-    public string SaveProperty { get; set; }
+    public string TargetFolder { get; set; }
+    public bool SaveAllInOneFile { get; set; }
 }
